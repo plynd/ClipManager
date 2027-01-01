@@ -1,7 +1,5 @@
 import AppKit
 import SwiftUI
-import CoreGraphics
-import ApplicationServices
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
@@ -86,48 +84,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
         popover.performClose(nil)
 
-        guard let target, !target.isTerminated else {
-            return
-        }
-
-        let key = kAXTrustedCheckOptionPrompt
-            .takeUnretainedValue() as String
-
-        let options = [key: true] as CFDictionary
-        let trusted = AXIsProcessTrustedWithOptions(options)
-
-        guard trusted, CGPreflightPostEventAccess() else {
-            return
-        }
-
-        target.activate(options: [])
-
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(200))
-
-            guard NSWorkspace.shared.frontmostApplication?.processIdentifier
-                    == target.processIdentifier,
-                  NSPasteboard.general.changeCount == changeCount
-            else { return }
-
-            let keyDown = CGEvent(
-                keyboardEventSource: nil,
-                virtualKey: 9,
-                keyDown: true
-            )
-
-            let keyUp = CGEvent(
-                keyboardEventSource: nil,
-                virtualKey: 9,
-                keyDown: false
-            )
-
-            keyDown?.flags = .maskCommand
-            keyUp?.flags = .maskCommand
-
-            keyDown?.post(tap: .cghidEventTap)
-            keyUp?.post(tap: .cghidEventTap)
-        }
+        PasteService.paste(
+            into: target,
+            changeCount: changeCount
+        )
     }
     
     private func monitorOutsideClicks() {
