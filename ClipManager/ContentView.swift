@@ -3,7 +3,8 @@ import AppKit
 
 struct ContentView: View {
     @ObservedObject var monitor: ClipboardMonitor
-
+    let onSelect: (ClipboardItem) -> Void
+    
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -12,7 +13,7 @@ struct ContentView: View {
 
                 Spacer()
 
-                Text("\(monitor.history.count)/50")
+                Text("\(monitor.history.count)/\(monitor.historyLimit)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -30,7 +31,7 @@ struct ContentView: View {
                     LazyVStack(spacing: 8) {
                         ForEach(monitor.history) { item in
                             Button {
-                                monitor.copy(item)
+                                onSelect(item)
                             } label: {
                                 VStack(alignment: .leading, spacing: 6) {
                                     Text(item.text)
@@ -57,7 +58,7 @@ struct ContentView: View {
             Divider()
 
             HStack {
-                Text("Click to copy")
+                Text("Click to paste")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -74,5 +75,8 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView(monitor: ClipboardMonitor())
+    ContentView(
+        monitor: ClipboardMonitor(),
+        onSelect: { _ in }
+    )
 }

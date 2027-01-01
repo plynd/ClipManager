@@ -10,7 +10,7 @@ final class ClipboardMonitor: ObservableObject {
     private var lastChangeCount = NSPasteboard.general.changeCount
     private var timer: Timer?
 
-    private let historyLimit = 50
+    let historyLimit = 50
 
     func start() {
         guard timer == nil else { return }
