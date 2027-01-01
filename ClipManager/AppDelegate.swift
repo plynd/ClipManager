@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let clipboardMonitor = ClipboardMonitor()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        clipboardMonitor.start()
         NSApp.setActivationPolicy(.accessory)
         clipboardMonitor.start()
 
