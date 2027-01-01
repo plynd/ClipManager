@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         clipboardMonitor.start()
         NSApp.setActivationPolicy(.accessory)
+        clipboardMonitor.start()
 
         statusItem = NSStatusBar.system.statusItem(
             withLength: NSStatusItem.squareLength

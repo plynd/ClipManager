@@ -5,25 +5,71 @@ struct ContentView: View {
     @ObservedObject var monitor: ClipboardMonitor
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("ClipManager")
-                .font(.headline)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("ClipManager")
+                    .font(.headline)
+
+                Spacer()
+
+                Text("\(monitor.history.count)/50")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
             Divider()
 
-            Text(monitor.latestText ?? "Clipboard is empty")
-                .foregroundStyle(.secondary)
-                .lineLimit(6)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if monitor.history.isEmpty {
+                ContentUnavailableView(
+                    "Clipboard is empty",
+                    systemImage: "clipboard"
+                )
+                .frame(height: 300)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        ForEach(monitor.history) { item in
+                            Button {
+                                monitor.copy(item)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(item.text)
+                                        .lineLimit(4)
+
+                                    Text(item.copiedAt, style: .relative)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(12)
+                                .background(
+                                    .quaternary,
+                                    in: RoundedRectangle(cornerRadius: 8)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .frame(height: 300)
+            }
 
             Divider()
 
-            Button("Quit") {
-                NSApp.terminate(nil)
+            HStack {
+                Text("Click to copy")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                Spacer()
+
+                Button("Quit") {
+                    NSApp.terminate(nil)
+                }
             }
         }
         .padding(16)
-        .frame(width: 320)
+        .frame(width: 350)
     }
 }
 
