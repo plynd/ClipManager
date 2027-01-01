@@ -2,11 +2,12 @@ import AppKit
 import SwiftUI
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
     private let clipboardMonitor = ClipboardMonitor()
+    private var outsideClickMonitor: Any?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         clipboardMonitor.start()
@@ -30,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
 
         popover.behavior = .transient
+        popover.delegate = self
     }
 
     @objc private func togglePopover() {
@@ -43,6 +45,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 of: button,
                 preferredEdge: .minY
             )
+            monitorOutsideClicks()
+        }
+        
+    }
+    private func monitorOutsideClicks() {
+        guard outsideClickMonitor == nil else { return }
+
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] _ in
+            guard let self else { return }
+
+            Task { @MainActor in
+                self.popover.performClose(nil)
+            }
+        }
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        if let monitor = outsideClickMonitor {
+            NSEvent.removeMonitor(monitor)
+            outsideClickMonitor = nil
         }
     }
 }
