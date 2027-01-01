@@ -12,6 +12,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private var pasteTarget: NSRunningApplication?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        guard ProcessInfo.processInfo.environment[
+                "XCODE_RUNNING_FOR_PREVIEWS"
+            ] == nil else { return }
+        
         NSApp.setActivationPolicy(.accessory)
         clipboardMonitor.start()
 
