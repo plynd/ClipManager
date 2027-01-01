@@ -6,8 +6,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
+    private let clipboardMonitor = ClipboardMonitor()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        clipboardMonitor.start()
         NSApp.setActivationPolicy(.accessory)
 
         statusItem = NSStatusBar.system.statusItem(
@@ -23,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.button?.action = #selector(togglePopover)
 
         popover.contentViewController = NSHostingController(
-            rootView: ContentView()
+            rootView: ContentView(monitor: clipboardMonitor)
         )
 
         popover.behavior = .transient
