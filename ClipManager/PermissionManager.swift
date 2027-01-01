@@ -1,5 +1,6 @@
 import ApplicationServices
 import CoreGraphics
+import Combine
 
 @MainActor
 enum PermissionManager {
@@ -11,5 +12,15 @@ enum PermissionManager {
 
         return AXIsProcessTrustedWithOptions(options)
             && CGPreflightPostEventAccess()
+    }
+}
+@MainActor
+final class PasteAccess: ObservableObject {
+    @Published var trusted = AXIsProcessTrusted()
+    @Published var ready = PermissionManager.canPaste(prompt: false)
+
+    func refresh(prompt: Bool = false) {
+        ready = PermissionManager.canPaste(prompt: prompt)
+        trusted = AXIsProcessTrusted()
     }
 }

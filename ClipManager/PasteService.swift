@@ -8,7 +8,7 @@ enum PasteService {
         changeCount: Int
     ) {
         guard let target, !target.isTerminated,
-              PermissionManager.canPaste(prompt: true)
+              PermissionManager.canPaste(prompt: false)
         else { return }
 
         target.activate(options: [])

@@ -4,6 +4,7 @@ import AppKit
 struct ContentView: View {
     @ObservedObject var monitor: ClipboardMonitor
     let onSelect: (ClipboardItem) -> Void
+    @StateObject private var access = PasteAccess()
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -20,6 +21,20 @@ struct ContentView: View {
 
             Divider()
 
+            if !access.ready {
+                if access.trusted {
+                    Text("Quit and reopen ClipManager to retry automatic paste.")
+                        .font(.caption)
+                } else {
+                    Text("Allow Accessibility access to paste with ⌘V in the previous app.")
+                        .font(.caption)
+
+                    Button("Enable paste…") {
+                        access.refresh(prompt: true)
+                    }
+                }
+            }
+            
             if monitor.history.isEmpty {
                 ContentUnavailableView(
                     "Clipboard is empty",
@@ -58,7 +73,7 @@ struct ContentView: View {
             Divider()
 
             HStack {
-                Text("Click to paste")
+                Text(access.ready ? "Click to paste" : "Click to copy")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -71,6 +86,13 @@ struct ContentView: View {
         }
         .padding(16)
         .frame(width: 350)
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: NSPopover.didShowNotification
+            )
+        ) { _ in
+            access.refresh()
+        }
     }
 }
 
