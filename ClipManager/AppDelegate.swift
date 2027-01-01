@@ -51,6 +51,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         )
 
         rememberExternalApp(nil)
+
+        let status = GlobalHotKey.start { [weak self] in
+            self?.togglePopover()
+        }
+
+        if status != 0 {
+            NSLog("ClipManager: shortcut registration failed (%d)", status)
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        GlobalHotKey.stop()
     }
     
     @objc private func rememberExternalApp(_ notification: Notification?) {
