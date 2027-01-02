@@ -6,6 +6,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
+    private lazy var panel: FloatingPanel = {
+        let panel = FloatingPanel(
+            contentRect: .zero,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+
+        panel.level = .floating
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.hidesOnDeactivate = false
+
+        panel.collectionBehavior = [
+            .moveToActiveSpace,
+            .fullScreenAuxiliary
+        ]
+
+        panel.onDismiss = { [weak self] in
+            self?.dismissClipboard()
+        }
+
+        return panel
+    }()
     private let clipboardMonitor = ClipboardMonitor()
     private var outsideClickMonitor: Any?
     private var lastExternalApp: NSRunningApplication?
@@ -53,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         rememberExternalApp(nil)
 
         let status = GlobalHotKey.start { [weak self] in
-            self?.togglePopover()
+            self?.togglePanel()
         }
 
         if status != 0 {
@@ -74,6 +99,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     @objc private func togglePopover() {
+        if panel.isVisible {
+            dismissClipboard()
+        }
+        
         guard let button = statusItem.button else { return }
 
         rememberExternalApp(nil)
@@ -98,7 +127,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         let target = pasteTarget
         let changeCount = NSPasteboard.general.changeCount
 
-        popover.performClose(nil)
+        dismissClipboard()
 
         PasteService.paste(
             into: target,
@@ -115,12 +144,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             guard let self else { return }
 
             Task { @MainActor in
-                self.popover.performClose(nil)
+                self.dismissClipboard()
             }
         }
     }
 
     func popoverDidClose(_ notification: Notification) {
+        stopMonitoring()
+    }
+
+    private func togglePanel() {
+        if panel.isVisible || popover.isShown {
+            dismissClipboard()
+            return
+        }
+
+        rememberExternalApp(nil)
+        pasteTarget = lastExternalApp
+
+        panel.show(
+            ContentView(monitor: clipboardMonitor) { [weak self] item in
+                self?.paste(item)
+            }
+        )
+
+        if panel.isVisible {
+            monitorOutsideClicks()
+        }
+    }
+
+    private func dismissClipboard() {
+        if popover.isShown {
+            popover.performClose(nil)
+        }
+
+        panel.orderOut(nil)
+        panel.contentView = nil
+
+        stopMonitoring()
+    }
+
+    private func stopMonitoring() {
+        guard !panel.isVisible, !popover.isShown else { return }
+
         if let monitor = outsideClickMonitor {
             NSEvent.removeMonitor(monitor)
             outsideClickMonitor = nil
