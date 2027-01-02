@@ -33,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }()
     private let clipboardMonitor = ClipboardMonitor()
     private var outsideClickMonitor: Any?
+    private var escapeMonitor: Any?
     private var lastExternalApp: NSRunningApplication?
     private var pasteTarget: NSRunningApplication?
 
@@ -111,6 +112,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         if popover.isShown {
             popover.performClose(nil)
         } else {
+            NSApp.activate()
+
             popover.show(
                 relativeTo: button.bounds,
                 of: button,
@@ -151,7 +154,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         }
     }
 
+    func popoverDidShow(_ notification: Notification) {
+        popover.contentViewController?.view.window?.makeKey()
+
+        guard escapeMonitor == nil else { return }
+
+        escapeMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: .keyDown
+        ) { [weak self] event in
+            guard let self,
+                  self.popover.isShown,
+                  event.keyCode == 53
+            else { return event }
+
+            self.popover.performClose(nil)
+            return nil
+        }
+    }
+
     func popoverDidClose(_ notification: Notification) {
+        if let monitor = escapeMonitor {
+            NSEvent.removeMonitor(monitor)
+            escapeMonitor = nil
+        }
+
         stopMonitoring()
     }
 
