@@ -122,10 +122,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
     
     private func paste(_ item: ClipboardItem) {
-        clipboardMonitor.copy(item)
+        guard let changeCount = clipboardMonitor.copy(item) else {
+            NSSound.beep()
+            return
+        }
 
         let target = pasteTarget
-        let changeCount = NSPasteboard.general.changeCount
 
         dismissClipboard()
 

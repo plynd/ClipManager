@@ -70,9 +70,14 @@ final class ClipboardMonitor: ObservableObject {
         }
     }
 
-    func copy(_ item: ClipboardItem) {
+    func copy(_ item: ClipboardItem) -> Int? {
         pasteboard.clearContents()
-        pasteboard.setString(item.text, forType: .string)
+
+        guard pasteboard.setString(item.text, forType: .string) else {
+            return nil
+        }
+
         lastChangeCount = pasteboard.changeCount
+        return lastChangeCount
     }
 }
